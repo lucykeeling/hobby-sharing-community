@@ -2,6 +2,7 @@ const Post = require('../models/post');
 const User = require('../models/User');
 const Category = require('../models/Category');
 const mongoose = require('mongoose');
+const approvalSubject = require('../observers/approvalSubject');
 
 // Create a post
 const createPost = async (req, res) => {
@@ -243,10 +244,15 @@ const moderatePost = async (req, res) => {
         if (!post) {
             return res.status(404).json({ message: 'Post not found' });
         }
+        const isNewApproval = postStatus === 'approved' && post.postStatus !== 'approved';
+
         post.postStatus = postStatus
         post.rejectionReason = postStatus === 'rejected' ? rejectionReason : '';
 
         const updatedPost = await post.save();
+        if (isNewApproval) {
+            await approvalSubject.notify(updatedPost);
+        }
         const { image: _img, ...postWithoutImage } = updatedPost.toObject();
         res.status(200).json(postWithoutImage);
     } catch (error) {
