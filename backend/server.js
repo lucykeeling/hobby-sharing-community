@@ -12,6 +12,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(require('express-fileupload')());
+
+// NFR-03: lightweight health check used by the ALB target group and load tests
+app.get('/health', (req, res) => res.status(200).json({ status: 'ok', instance: process.env.INSTANCE_NAME || require('os').hostname() }));
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/posts', require('./routes/postRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
