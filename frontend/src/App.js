@@ -15,6 +15,7 @@ import CategoryResults from './pages/CategoryResults';
 import Settings from './pages/Settings';
 import Posts from './pages/Posts';
 import ErrorPage from './pages/ErrorPage';
+import Notifications from './pages/Notifications';
 
 
 function App() {
@@ -36,6 +37,7 @@ function App() {
         <Route path="/category/:id" element={<CategoryResults />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/posts" element={<Posts />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="*" element={<ErrorPage />} />
       </Routes>
       <Footer />
