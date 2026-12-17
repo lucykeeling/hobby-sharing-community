@@ -578,3 +578,34 @@ footer {
     color: #721c24; 
     cursor: help; 
 }
+
+/*============Notifications============*/
+.notifications h2 {
+    margin-bottom: 1.5rem;
+}
+
+.notification-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.notification {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.2rem;
+    border-radius: var(--radius-3);
+    background: var(--color-white);
+}
+
+.notification--unread {
+    border-left: 0.35rem solid var(--primary-color);
+}
+
+.notification-actions {
+    display: flex;
+    gap: 0.7rem;
+    align-items: center;
+}
