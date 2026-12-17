@@ -8,9 +8,11 @@ on:
   push: # Runs on every push to the 'main' branch
     branches:
       - main
+      - CICD
   pull_request: # Runs on pull requests to 'main' branch
     branches:
       - main
+      - CICD
 
 jobs:
   # CI Process: Build & Test
