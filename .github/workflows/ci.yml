@@ -1,28 +1,78 @@
 name: CI
 
 on:
-    push:
-        branches:
-            - main
-    pull_request:
-        branches:
-            - main
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
 
 jobs:
-    build:
-        runs-on: ubuntu-latest
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
 
-        steps:
-        - name: Checkout code
-            uses: actions/checkout@v2
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-        - name: Set up Node.js
-            uses: actions/setup-node@v2
-            with:
-                node-version: '14'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
-        - name: Install dependencies
-            run: npm install
+      - name: Install dependencies
+        run: npm ci
 
-        - name: Run tests
-            run: npm test
+      - name: Run tests
+        run: npm test
+
+  deploy:
+    name: Deploy to EC2 (${{ matrix.host }})
+    needs: test
+    if: github.event_name != 'pull_request'
+    # One self-hosted runner per instance, registered with label ec2-a or ec2-b.
+    runs-on: [self-hosted, '${{ matrix.host }}']
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ec2-a, ec2-b]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci --omit=dev
+
+      - name: Write backend .env
+        working-directory: backend
+        run: |
+          echo "MONGO_URI=${{ secrets.MONGO_URI }}" > .env
+          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> .env
+          echo "PORT=5001" >> .env
+          echo "INSTANCE_NAME=${{ matrix.host }}" >> .env
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          CI=false npm run build
+
+      - name: Publish frontend and restart backend
+        run: |
+          sudo rm -rf /var/www/hsc && sudo mkdir -p /var/www/hsc
+          sudo cp -r frontend/build/. /var/www/hsc/
+          pm2 delete hsc-backend || true
+          pm2 start deploy/ecosystem.config.js
+          pm2 save
+          sleep 3
+          curl -fsS http://localhost/health
