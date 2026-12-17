@@ -1,28 +1,80 @@
-name: CI
+# Name of the GitHub Actions workflow
+
+name: CI/CD Pipeline
+
+# Define when the workflow should run. In your case, the workflow is triggered by two events: push and pull request.
 
 on:
-    push:
-        branches:
-            - main
-    pull_request:
-        branches:
-            - main
+  push: # Runs on every push to the 'main' branch
+    branches:
+      - main
+      - CICD
+  pull_request: # Runs on pull requests to 'main' branch
+    branches:
+      - main
+      - CICD
 
 jobs:
-    build:
-        runs-on: ubuntu-latest
+  # CI Process: Build & Test
+  build-and-test: 
+    name: Build and Test
+    runs-on: ubuntu-latest # Specifies the environment (Linux)
 
-        steps:
-        - name: Checkout code
-            uses: actions/checkout@v2
+    steps:
+      # Checkout the repository code from GitHub to the runner
+      - name: Checkout Repository
+        uses: actions/checkout@v4 # Fetches the code from the GitHub repository to the runner
 
-        - name: Set up Node.js
-            uses: actions/setup-node@v2
-            with:
-                node-version: '14'
+      # Set up Node.js environment
+      - name: Set Up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22 # Specifies the Node.js version to use
 
-        - name: Install dependencies
-            run: npm install
+      # Install dependencies defined in package.json
+      - name: Install Backend Dependencies
+        working-directory: ./backend
+        run: npm install # Installs project dependencies (node_modules)
+      
+      # Install dependencies defined in package.json
+      - name: Install Frontend Dependencies
+        working-directory: ./frontend
+        run: npm install # Installs project dependencies (node_modules)
 
-        - name: Run tests
-            run: npm test
+      # Run unit tests to check code functionality
+      - name: Run Backend Tests
+        working-directory: ./backend
+        run: npm test # Runs the unit tests defined in your project
+
+      # Build the project (if applicable)
+      - name: Build Frontend
+        working-directory: ./frontend
+        run: npm run build # Builds the project (e.g., for production, bundling files)
+
+
+
+  # CD Process: Deployment
+  deploy: 
+    name: Deploy to AWS
+    needs: build-and-test # Deploy only if the build-and-test job succeeds
+    environment: MONGO_URI
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout the repository code again for the deployment job
+      - name: Checkout Repository
+        uses: actions/checkout@v4 # Fetches the code from the GitHub repository to the runner for deployment
+
+      # Set up AWS deployment using AWS credentials stored in GitHub secrets
+      - name: Deploy to AWS
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }} # AWS Access Key
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }} # AWS Secret Access Key
+          AWS_REGION: "us-east-1" # Specify AWS region (e.g., us-east-1)
+        run: |
+          echo "Deploying application..."
+          # Example: Deploying static site to AWS S3
+          aws s3 sync ./build s3://your-bucket-name --delete # Sync build folder with S3 bucket
+          
+          # Example: Restart a server on EC2 if needed
+          ssh -o StrictHostKeyChecking=no ec2-user@your-ec2-instance 'pm2 restart all' # Restart server using pm2 on EC2
