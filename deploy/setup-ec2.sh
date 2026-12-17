@@ -32,7 +32,8 @@ CI=false npm run build
 sudo rm -rf /var/www/hsc && sudo mkdir -p /var/www/hsc && sudo cp -r build/. /var/www/hsc/
 
 cd "$REPO_DIR"
-pm2 startOrReload deploy/ecosystem.config.js --update-env
+pm2 delete hsc-backend || true
+pm2 start deploy/ecosystem.config.js
 pm2 save
 sudo env PATH="$PATH" pm2 startup systemd -u "$USER" --hp "$HOME" >/dev/null
 sleep 3

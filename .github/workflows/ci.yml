@@ -71,7 +71,8 @@ jobs:
         run: |
           sudo rm -rf /var/www/hsc && sudo mkdir -p /var/www/hsc
           sudo cp -r frontend/build/. /var/www/hsc/
-          pm2 startOrReload deploy/ecosystem.config.js --update-env
+          pm2 delete hsc-backend || true
+          pm2 start deploy/ecosystem.config.js
           pm2 save
           sleep 3
           curl -fsS http://localhost/health
